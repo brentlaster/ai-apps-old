@@ -328,6 +328,319 @@ Tell me about the Southern office
 </p>
 </br></br>
 
+**Lab 6 - Building an Elicitation MCP Server**
+
+**Purpose: In this lab, we'll transform our simple MCP server to use elicitations and prompt templates. This creates a scalable architecture where the server manages query interpretation and templates, while the client focuses on LLM execution.**
+
+1. First, let's understand what we're building. The elicitation approach separates concerns:
+   - **Server**: Query catalog, elicitation logic, prompt templates, data access
+   - **Client**: LLM execution, workflow orchestration, result formatting
+
+   This makes adding new analysis capabilities much easier - you just update server configuration instead of modifying agent code.
+
+2. We have a skeleton file for our new elicitation server that shows the structure. Let's examine it and then build it out using our familiar diff-and-merge approach.
+
+```
+code -d extra/lab6-mcp-server-elicitation-complete.txt extra/lab6-mcp-server-elicitation-skeleton.py
+```
+
+3. As you review the differences, note the key components:
+   - **CANONICAL_QUERIES**: A catalog of supported analysis types with templates and examples
+   - **Elicitation tools**: `elicit_canonical_query()` matches user intent to canonical queries
+   - **Template tools**: `get_query_template()` returns structured prompts for the LLM
+   - **Data tools**: `get_filtered_office_data()` provides specific data columns needed
+   - **Validation tools**: `validate_query_parameters()` ensures proper inputs
+
+4. Merge each section by clicking the arrows. Pay attention to:
+   - How canonical queries are defined with descriptions, parameters, templates, and examples
+   - The keyword matching logic in `elicit_canonical_query()`
+   - How templates use `{data}` placeholder for client-side data substitution
+   - The filtering capabilities in `get_filtered_office_data()`
+
+5. When finished merging, save the file by closing the tab. Now start the new elicitation server:
+
+```
+python extra/lab6-mcp-server-elicitation-skeleton.py
+```
+
+6. The server should start and show the available tool categories. You'll see it provides weather tools (from previous labs) plus the new elicitation, template, data, and validation tools.
+
+7. Let's test the elicitation capability. Open a second terminal and test the discovery tool:
+
+```
+python tools/discover_tools.py
+```
+
+8. You should see several new tools listed, including `elicit_canonical_query`, `get_query_template`, `get_filtered_office_data`, etc. This confirms our elicitation server is running properly.
+
+9. The server is now ready to handle sophisticated query interpretation and provide structured templates for analysis. In the next lab, we'll build an agent that leverages these capabilities.
+
+10. Keep the server running for the next lab, or stop it with Ctrl-C if you need a break.
+
+<p align="center">
+**[END OF LAB]**
+</p>
+</br></br>
+
+**Lab 7 - Building an Elicitation-Based RAG Agent**
+
+**Purpose: In this lab, we'll build an agent that uses the elicitation server from Lab 6. This agent demonstrates the 4-step elicitation workflow: elicit → template → data → execute.**
+
+1. Let's build out the elicitation-based agent using our skeleton file. This agent will intelligently route queries to either the weather workflow (from previous labs) or the new elicitation workflow for data analysis.
+
+```
+code -d extra/lab7-rag-agent-elicitation-complete.txt extra/lab7-rag-agent-elicitation-skeleton.py
+```
+
+2. As you review and merge the differences, observe the key patterns:
+   - **Query routing**: Simple keyword matching determines whether to use weather or data analysis workflow
+   - **Elicitation workflow**: 4-step process to interpret query, get template, fetch data, execute LLM
+   - **Parameter extraction**: Logic to extract city names, years, etc. from user queries
+   - **Local LLM execution**: All LLM calls happen on the client side using templates from server
+
+3. Merge each section carefully. The `handle_canonical_query_with_elicitation()` function is the heart of the new architecture - it orchestrates the entire elicitation workflow.
+
+4. When finished merging, save the file. Make sure your elicitation server from Lab 6 is still running (if not, restart it).
+
+5. Now start the elicitation agent in a second terminal:
+
+```
+python extra/lab7-rag-agent-elicitation-skeleton.py
+```
+
+6. The agent will start and explain that it uses elicitation and prompt templates. Try the demo mode first to see several example queries:
+
+```
+demo
+```
+
+7. You'll see the agent process various queries, showing the elicitation workflow in action:
+   - 🔍 Eliciting canonical query from user input
+   - 📋 Server suggests the best matching query type  
+   - 📝 Retrieving the appropriate prompt template
+   - 📊 Fetching required data columns
+   - 🤖 Executing LLM locally with template + data
+
+8. Now try some individual queries. Test both weather queries (uses old RAG workflow) and data analysis queries (uses new elicitation workflow):
+
+```
+What's the weather like at our Chicago office?
+Which office has the highest revenue?
+What's the average revenue across our offices?
+Which office has the most employees?
+Tell me about the Austin office
+What offices opened after 2014?
+```
+
+   **Expected Results for Data Queries:**
+   - Most employees: New York (120 employees)
+   - Highest revenue: New York ($85.5M)
+   - Average revenue: approximately $44.5M across all offices
+   - Austin office: 50 employees, $32.1M revenue, opened 2014
+
+9. Notice how the agent automatically routes weather queries to the RAG workflow and data queries to the elicitation workflow. The elicitation workflow provides much more consistent and structured responses. If there are any LLM timeout issues, the agent includes a fallback that provides calculated results directly.
+
+10. The power of this architecture is that you can add new canonical queries just by updating the server configuration - no agent code changes needed! Try typing 'exit' when done.
+
+11. When finished testing, stop both the agent and server with Ctrl-C.
+
+<p align="center">
+**[END OF LAB]**
+</p>
+</br></br>
+
+**Lab 8 - Creating a Streamlit Web Application**
+
+**Purpose: In this lab, we'll create a modern web interface for our elicitation-based RAG agent using Streamlit. This provides a user-friendly way to interact with our canonical query system.**
+
+1. First, ensure you have Streamlit installed. If not already done, install it with:
+
+```
+pip install streamlit plotly pandas
+```
+
+2. We've created two Streamlit applications for you:
+   - `streamlit_app.py` - A user-friendly interface for general use
+   - `app.py` - An advanced version optimized for Hugging Face Spaces with embedded fallback
+
+3. Let's start with the basic Streamlit app. First, make sure your MCP elicitation server is running:
+
+```
+python mcp_server_elicitation.py
+```
+
+4. In a second terminal, start the Streamlit application:
+
+```
+streamlit run streamlit_app.py
+```
+
+5. Your web browser should automatically open to the Streamlit app (usually at http://localhost:8501). If not, navigate there manually.
+
+6. Explore the web interface:
+   - **Sidebar**: Shows system status, query examples, and available data information
+   - **Main area**: Enter queries and see real-time processing steps
+   - **Processing indicators**: Watch as the system analyzes your query intent and routes it appropriately
+
+7. Try these example queries in the web interface:
+   - "Which office has the highest revenue?"
+   - "Tell me about the Chicago office"
+   - "What's the weather at our New York office?"
+   - "Which office has the most employees?"
+
+8. Notice how the web interface shows:
+   - 🔍 Query analysis and intent detection
+   - 🌤️ or 📊 Workflow routing (weather vs. data analysis)
+   - ⚙️ AI processing with the elicitation system
+   - ✅ Completion with structured results
+
+9. The web interface provides several advantages:
+   - **User-friendly**: Non-technical users can easily interact with the AI
+   - **Visual feedback**: Clear indication of processing steps
+   - **System monitoring**: Shows MCP server connection status
+   - **Example guidance**: Built-in query examples and help
+
+10. For comparison, also try the advanced version optimized for cloud deployment:
+
+```
+streamlit run app.py
+```
+
+This version includes embedded fallback logic that works even without the MCP server, making it suitable for cloud deployment.
+
+11. When finished, stop the Streamlit apps with Ctrl-C in their respective terminals.
+
+<p align="center">
+**[END OF LAB]**
+</p>
+</br></br>
+
+**Lab 9 - Deploying to Hugging Face Spaces**
+
+**Purpose: In this lab, we'll deploy our elicitation-based RAG agent to Hugging Face Spaces, creating a publicly accessible web application.**
+
+1. **Prerequisites**: You'll need a free Hugging Face account. Go to https://huggingface.co and sign up if you haven't already.
+
+2. **Create a new Space**:
+   - Go to https://huggingface.co/spaces
+   - Click "Create new Space"
+   - Choose a name like "ai-office-assistant"
+   - Select "Streamlit" as the SDK
+   - Choose "Public" visibility
+   - Click "Create Space"
+
+3. **Prepare deployment files**. We've already created the necessary files:
+   - `app.py` - The Streamlit application optimized for Spaces
+   - `requirements.txt` - Python dependencies
+   - `README.md` - Space documentation
+
+4. **Clone your Space repository**:
+   ```
+   git clone https://huggingface.co/spaces/YOUR_USERNAME/ai-office-assistant
+   cd ai-office-assistant
+   ```
+
+5. **Copy the deployment files**:
+   ```
+   cp /workspaces/ai-apps/app.py .
+   cp /workspaces/ai-apps/data/offices.csv .
+   ```
+
+6. **Create a requirements.txt file** for the Space:
+   ```
+   echo "streamlit==1.40.0
+   pandas==2.1.4
+   plotly==5.18.0
+   requests==2.32.4" > requirements.txt
+   ```
+
+7. **Create a README.md** with Space configuration:
+   ```
+   cat > README.md << 'EOF'
+   ---
+   title: AI Office Assistant
+   emoji: 🏢
+   colorFrom: blue
+   colorTo: green
+   sdk: streamlit
+   sdk_version: 1.40.0
+   app_file: app.py
+   pinned: false
+   license: mit
+   ---
+
+   # AI Office Assistant 🏢
+
+   An intelligent office data analysis tool powered by elicitation-based RAG (Retrieval-Augmented Generation).
+
+   ## Features
+
+   - **Natural Language Queries**: Ask questions in plain English
+   - **Intelligent Elicitation**: Automatically determines your intent
+   - **Office Analytics**: Revenue, employee, and efficiency analysis
+   - **Real-time Processing**: Fast responses with embedded intelligence
+   - **Fallback Architecture**: Works with or without external dependencies
+
+   ## Example Queries
+
+   - "Which office has the highest revenue?"
+   - "Tell me about the Chicago office"
+   - "Which office has the most employees?"
+   - "Show me efficiency analysis"
+   - "What's the average revenue across all offices?"
+
+   Built with ❤️ using Streamlit and advanced AI techniques.
+   EOF
+   ```
+
+8. **Deploy to Hugging Face**:
+   ```
+   git add .
+   git commit -m "Deploy AI Office Assistant to Hugging Face Spaces"
+   git push
+   ```
+
+9. **Monitor the deployment**:
+   - Go back to your Space page on Hugging Face
+   - You'll see the build process in the logs
+   - The Space will automatically start once the build completes (usually 2-3 minutes)
+
+10. **Test your deployed application**:
+    - Once the Space is running, you'll see your Streamlit app
+    - Try the same queries you tested locally
+    - Notice that it uses "Embedded Mode" since there's no MCP server in the cloud
+    - The embedded mode provides the same analytical capabilities!
+
+11. **Key features of the cloud deployment**:
+    - **Self-contained**: All intelligence runs in the browser without external dependencies
+    - **Fast**: Embedded processing typically responds in under 1 second
+    - **Reliable**: No external service dependencies to fail
+    - **Scalable**: Hugging Face Spaces handles traffic automatically
+
+12. **Optional: Hybrid deployment**. If you want to use your local MCP server with the cloud app:
+    - Install ngrok: `curl -s https://ngrok-agent.s3.amazonaws.com/ngrok.asc | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc >/dev/null && echo "deb https://ngrok-agent.s3.amazonaws.com buster main" | sudo tee /etc/apt/sources.list.d/ngrok.list && sudo apt update && sudo apt install ngrok`
+    - Expose your local MCP server: `ngrok http 8000`
+    - Update your Space's `app.py` to use the ngrok URL as the MCP endpoint
+
+13. **Share your Space**:
+    - Your Space is now publicly accessible at: `https://huggingface.co/spaces/YOUR_USERNAME/ai-office-assistant`
+    - Share this URL with others to demonstrate your AI application
+    - Consider adding it to your portfolio or resume!
+
+14. **Advanced features to explore**:
+    - Add user authentication for private deployments
+    - Implement query analytics and logging
+    - Add data visualization with charts and graphs
+    - Create custom themes and branding
+    - Set up automatic deployment from GitHub
+
+**Congratulations!** You've successfully deployed an AI application with sophisticated elicitation capabilities to the cloud. Your application demonstrates advanced concepts like canonical query elicitation, fallback architectures, and user-friendly AI interfaces.
+
+<p align="center">
+**[END OF LAB]**
+</p>
+</br></br>
+
 <p align="center">
 **THANKS!**
 </p>

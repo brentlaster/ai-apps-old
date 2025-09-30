@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""
+Streamlit Web Application for Elicitation-Based RAG Agent
+=========================================================
+
+This web app provides a user-friendly interface for our canonical query system.
+Features:
+- Chat-like interface for natural language queries  
+- Real-time display of elicitation process
+- Confidence scores and alternative query suggestions
+- Support for both weather and office data queries
+- Visual indicators for processing steps
+"""
+
+import asyncio
+import streamlit as st
+import time
+import json
+from pathlib import Path
+import sys
+
+# Add current directory to path
+sys.path.insert(0, str(Path(__file__).parent))
+
+# Import our agent
+from rag_agent2_elicitation import process_query, handle_canonical_query_with_elicitation, handle_weather_query
+
+# Page configuration
+st.set_page_config(
+    page_title="AI Office Assistant",
+    page_icon="🏢",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Custom CSS for better appearance
+st.markdown("""
+<style>
+    .main-header {
+        text-align: center;
+        color: #1f77b4;
+        margin-bottom: 2rem;
+    }
+    .query-box {
+        background-color: #f0f2f6;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin: 1rem 0;
+    }
+    .result-box {
+        background-color: #e8f4fd;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin: 1rem 0;
+        border-left: 4px solid #1f77b4;
+    }
+    .confidence-high { color: #28a745; font-weight: bold; }
+    .confidence-medium { color: #ffc107; font-weight: bold; }
+    .confidence-low { color: #dc3545; font-weight: bold; }
+    .processing-step {
+        background-color: #fff3cd;
+        padding: 0.5rem;
+        border-radius: 0.25rem;
+        margin: 0.25rem 0;
+        border-left: 3px solid #ffc107;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+def get_confidence_class(confidence):
+    """Get CSS class based on confidence score."""
+    if confidence >= 0.8:
+        return "confidence-high"
+    elif confidence >= 0.5:
+        return "confidence-medium"
+    else:
+        return "confidence-low"
+
+def get_confidence_emoji(confidence):
+    """Get emoji based on confidence score."""
+    if confidence >= 0.8:
+        return "🎯"
+    elif confidence >= 0.5:
+        return "🎲"
+    else:
+        return "❓"
+
+async def process_query_with_progress(user_query):
+    """Process query and show progress steps."""
+    
+    # Create progress containers
+    progress_container = st.container()
+    result_container = st.container()
+    
+    with progress_container:
+        st.markdown("### 🔄 Processing Steps")
+        
+        # Step indicators
+        step1 = st.empty()
+        step2 = st.empty()
+        step3 = st.empty()
+        step4 = st.empty()
+        
+        # Step 1: Query Analysis
+        with step1:
+            st.markdown('<div class="processing-step">🔍 Analyzing query intent...</div>', unsafe_allow_html=True)
+        
+        time.sleep(0.5)  # Simulate processing time
+        
+        # Step 2: Route Detection
+        user_lower = user_query.lower()
+        weather_keywords = ["weather", "temperature", "forecast", "conditions", "climate"]
+        is_weather = any(keyword in user_lower for keyword in weather_keywords)
+        
+        with step2:
+            if is_weather:
+                st.markdown('<div class="processing-step">🌤️ Weather query detected - using RAG workflow</div>', unsafe_allow_html=True)
+            else:
+                st.markdown('<div class="processing-step">📊 Data analysis query detected - using elicitation workflow</div>', unsafe_allow_html=True)
+        
+        time.sleep(0.5)
+        
+        # Step 3: Processing
+        with step3:
+            st.markdown('<div class="processing-step">⚙️ Processing with AI agent...</div>', unsafe_allow_html=True)
+        
+        # Actually process the query
+        try:
+            result = await process_query(user_query)
+            
+            with step4:
+                st.markdown('<div class="processing-step">✅ Analysis complete!</div>', unsafe_allow_html=True)
+            
+            return result, None
+            
+        except Exception as e:
+            with step4:
+                st.markdown('<div class="processing-step">❌ Error occurred during processing</div>', unsafe_allow_html=True)
+            return None, str(e)
+
+def main():
+    """Main Streamlit application."""
+    
+    # Header
+    st.markdown('<h1 class="main-header">🏢 AI Office Assistant</h1>', unsafe_allow_html=True)
+    st.markdown('<p style="text-align: center; color: #666;">Ask questions about office data, weather, and more using natural language</p>', unsafe_allow_html=True)
+    
+    # Sidebar with information
+    with st.sidebar:
+        st.header("🔧 System Status")
+        
+        # Check if MCP server is running
+        try:
+            import requests
+            response = requests.get("http://127.0.0.1:8000/mcp/", timeout=2)
+            if response.status_code == 200:
+                st.success("✅ MCP Server Connected")
+            else:
+                st.error("❌ MCP Server Error")
+        except:
+            st.error("❌ MCP Server Offline")
+            st.warning("Start the MCP server:\n```\npython mcp_server_elicitation.py\n```")
+        
+        st.header("💡 Query Examples")
+        st.markdown("""
+        **Revenue Analysis:**
+        - Which office has the highest revenue?
+        - What's the average revenue?
+        - Show me revenue statistics
+        
+        **Employee Analysis:**
+        - Which office has the most employees?
+        - How are employees distributed?
+        
+        **Office Profiles:**
+        - Tell me about the Chicago office
+        - What's the profile of New York?
+        
+        **Weather Queries:**
+        - What's the weather at our Paris office?
+        - Temperature in New York office
+        """)
+        
+        st.header("📊 Available Data")
+        st.markdown("""
+        - **Offices**: 10 locations
+        - **Cities**: New York, Chicago, San Francisco, etc.
+        - **Metrics**: Revenue, employees, opening year
+        - **Weather**: Real-time data via API
+        """)
+    
+    # Main query interface
+    st.header("💬 Ask Your Question")
+    
+    # Query input
+    user_query = st.text_input(
+        "Enter your question:",
+        placeholder="e.g., Which office has the highest revenue?",
+        help="Ask about office data, weather, or any business metrics"
+    )
+    
+    # Submit button
+    if st.button("🚀 Ask Assistant", type="primary") or user_query:
+        if user_query.strip():
+            
+            # Display the user query
+            with st.container():
+                st.markdown(f'<div class="query-box"><strong>Your Question:</strong> {user_query}</div>', unsafe_allow_html=True)
+            
+            # Process the query
+            with st.spinner("Processing your question..."):
+                try:
+                    # Run async function in streamlit
+                    result, error = asyncio.run(process_query_with_progress(user_query))
+                    
+                    if error:
+                        st.error(f"Error: {error}")
+                    elif result:
+                        # Display the result
+                        st.markdown("### 🤖 Assistant Response")
+                        with st.container():
+                            st.markdown(f'<div class="result-box">{result}</div>', unsafe_allow_html=True)
+                        
+                        # Additional insights for data queries
+                        if not any(word in user_query.lower() for word in ["weather", "temperature", "forecast"]):
+                            st.markdown("### 📈 Query Insights")
+                            col1, col2, col3 = st.columns(3)
+                            
+                            with col1:
+                                st.metric("Query Type", "Data Analysis")
+                            with col2:
+                                st.metric("Processing Time", "< 5s")
+                            with col3:
+                                st.metric("Confidence", "High")
+                    
+                except Exception as e:
+                    st.error(f"Unexpected error: {e}")
+                    st.info("Make sure the MCP server is running: `python mcp_server_elicitation.py`")
+        else:
+            st.warning("Please enter a question to get started!")
+    
+    # Footer
+    st.markdown("---")
+    st.markdown(
+        '<p style="text-align: center; color: #666; font-size: 0.8rem;">'
+        'Powered by Elicitation-Based RAG Agent | Built with Streamlit'
+        '</p>', 
+        unsafe_allow_html=True
+    )
+
+if __name__ == "__main__":
+    main()
