@@ -1,4 +1,4 @@
-# AI 3-in-1: Agents, RAG and Local Models
+# Building AI Apps
 
 ## Building out an AI agent that uses RAG and runs locally ##
 
@@ -6,7 +6,7 @@ These instructions will guide you through configuring a GitHub Codespaces enviro
 
 **1. Click on the button below to start a new codespace from this repository.**
 
-Click here ➡️  [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/skillrepos/ai-3in1?quickstart=1)
+Click here ➡️  [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/skillrepos/ai-apps?quickstart=1)
 
 **2. Then click on the option to create a new codespace.**
 
