@@ -3,11 +3,11 @@
 ## What We've Built
 
 ### Lab 8: Streamlit Web Application
-We created a modern web interface for the elicitation-based RAG agent with two versions:
+We created a modern web interface for the canonical query classification-based RAG agent with two versions:
 
 #### 1. `streamlit_app.py` - Standard Web Interface
 - **User-friendly design** with clean UI and intuitive navigation
-- **Real-time processing indicators** showing each step of the elicitation workflow
+- **Real-time processing indicators** showing each step of the classification workflow
 - **System status monitoring** that checks MCP server connectivity
 - **Built-in query examples** and help text for guidance
 - **Responsive layout** with sidebar information and main query interface

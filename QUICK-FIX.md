@@ -30,7 +30,7 @@ ollama list
 **Fix:**
 ```bash
 # Start the MCP server first
-python3 mcp_server_elicitation.py
+python3 mcp_server_classification.py
 ```
 
 ## 🚀 **Correct Startup Sequence:**
@@ -43,14 +43,14 @@ ollama serve
 
 ### Terminal 2: Start MCP Server  
 ```bash
-python3 mcp_server_elicitation.py
-# Should show: Starting Canonical Query Elicitation MCP Server...
+python3 mcp_server_classification.py
+# Should show: Starting Canonical Query Classification MCP Server...
 ```
 
 ### Terminal 3: Start Agent
 ```bash
-python3 rag_agent2_elicitation.py
-# Should show: RAG Agent with MCP Elicitation & Prompt Templates
+python3 rag_agent2_classification.py
+# Should show: RAG Agent with MCP Classification & Prompt Templates
 ```
 
 ## 🧪 **Test Before Running:**
@@ -62,8 +62,8 @@ python3 simple_test.py
 ## 📋 **Expected Working Flow:**
 
 1. **Start Ollama:** `ollama serve`
-2. **Start MCP Server:** `python3 mcp_server_elicitation.py`  
-3. **Start Agent:** `python3 rag_agent2_elicitation.py`
+2. **Start MCP Server:** `python3 mcp_server_classification.py`  
+3. **Start Agent:** `python3 rag_agent2_classification.py`
 4. **Test Query:** `What's the average revenue?`
 
 ## ⚠️ **Why the Errors Happened:**
@@ -82,7 +82,7 @@ Query: What's the average revenue?
 
 Should show:
 ```
-📊 Detected data analysis query, using elicitation workflow...
+📊 Detected data analysis query, using classification workflow...
 🔍 Eliciting canonical query...
 📋 Suggested query: revenue_stats (confidence: 0.80)
 📝 Getting prompt template...

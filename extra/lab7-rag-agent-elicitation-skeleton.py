@@ -2,9 +2,9 @@
 """
 RAG Agent with MCP Elicitation & Prompt Templates
 ─────────────────────────────────────────────────
-SKELETON - Lab 7: Building the Elicitation RAG Agent
+COMPLETED - Lab 7: Building the Elicitation RAG Agent
 
-This skeleton provides the structure for an agent that uses:
+This agent uses a sophisticated 4-step process:
 1. ELICITATION: Ask MCP server to determine user intent → canonical query
 2. TEMPLATE: Get structured prompt template from MCP server  
 3. DATA: Retrieve required data from MCP server
@@ -85,7 +85,9 @@ def find_city_country(texts: List[str]) -> Optional[str]:
     return None
 
 def guess_city(texts: List[str]) -> Optional[str]:
-    """Extract city names from text using a simple but reliable approach."""
+    """
+    Extract city names from text using a simple but reliable approach.
+    """
     # Known city names for better matching
     known_cities = {
         "paris", "london", "new york", "chicago", "boston", "seattle", 

@@ -1,12 +1,12 @@
 # Lab 9: Deploying to Hugging Face Spaces
 
-In this lab, we'll deploy our elicitation-based RAG agent to Hugging Face Spaces, creating a publicly accessible web application. We'll explore two deployment strategies: full deployment (if possible) and a hybrid approach with local MCP server.
+In this lab, we'll deploy our classification-based RAG agent to Hugging Face Spaces, creating a publicly accessible web application. We'll explore two deployment strategies: full deployment (if possible) and a hybrid approach with local MCP server.
 
 ## Overview
 
 We'll create a Hugging Face Space that:
 - Runs our Streamlit app in the cloud
-- Handles the elicitation logic and AI processing
+- Handles the classification logic and AI processing
 - Provides fallback options for MCP server connectivity
 - Supports both local development and cloud deployment
 
@@ -142,7 +142,7 @@ SAMPLE_OFFICE_DATA = [
 ]
 
 def embedded_elicit_query(user_query: str) -> Dict[str, Any]:
-    """Embedded elicitation logic (no MCP required)."""
+    """Embedded classification logic (no MCP required)."""
     user_lower = user_query.lower()
     scores = {}
     
@@ -173,13 +173,13 @@ def embedded_elicit_query(user_query: str) -> Dict[str, Any]:
     return {
         "suggested_query": best_query,
         "confidence": confidence,
-        "method": "embedded_elicitation"
+        "method": "embedded_classification"
     }
 
 def embedded_process_query(user_query: str, office_data: list) -> str:
     """Process query using embedded logic."""
-    elicitation = embedded_elicit_query(user_query)
-    query_type = elicitation["suggested_query"]
+    classification = embedded_elicit_query(user_query)
+    query_type = classification["suggested_query"]
     
     df = pd.DataFrame(office_data)
     
@@ -299,7 +299,7 @@ class MCPManager:
             from fastmcp import Client
             
             async with Client(self.mcp_endpoint) as mcp:
-                # This would use the original elicitation logic
+                # This would use the original classification logic
                 # For now, fall back to embedded version
                 result = embedded_process_query(user_query, SAMPLE_OFFICE_DATA)
                 return result, "mcp_server"
@@ -466,7 +466,7 @@ def main():
     st.markdown("---")
     st.markdown(
         '<p style="text-align: center; color: #666; font-size: 0.8rem;">'
-        'Powered by Elicitation-Based RAG • Deployed on Hugging Face Spaces'
+        'Powered by Classification-Based RAG • Deployed on Hugging Face Spaces'
         '</p>', 
         unsafe_allow_html=True
     )
@@ -503,12 +503,12 @@ license: mit
 
 # AI Office Assistant 🏢
 
-An intelligent office data analysis tool powered by elicitation-based RAG (Retrieval-Augmented Generation).
+An intelligent office data analysis tool powered by classification-based RAG (Retrieval-Augmented Generation).
 
 ## Features
 
 - **Natural Language Queries**: Ask questions in plain English
-- **Intelligent Elicitation**: Automatically determines your intent
+- **Intelligent Classification**: Automatically determines your intent
 - **Office Analytics**: Revenue, employee, and efficiency analysis
 - **Real-time Processing**: Fast responses with embedded intelligence
 - **Fallback Architecture**: Works with or without external dependencies
@@ -523,7 +523,7 @@ An intelligent office data analysis tool powered by elicitation-based RAG (Retri
 
 ## Architecture
 
-This application uses an advanced elicitation system that:
+This application uses an advanced classification system that:
 
 1. **Analyzes Query Intent**: Determines what type of analysis you want
 2. **Matches Canonical Patterns**: Maps to pre-defined query types
@@ -598,7 +598,7 @@ mcp = FastMCP("OfficeServer")
 
 @mcp.tool
 def simple_elicit(query: str) -> dict:
-    # Simplified elicitation logic
+    # Simplified classification logic
     if 'highest' in query.lower() and 'revenue' in query.lower():
         return {'suggested_query': 'revenue_stats', 'confidence': 1.0}
     return {'suggested_query': 'revenue_stats', 'confidence': 0.5}
@@ -720,7 +720,7 @@ If the full cloud deployment doesn't work, you can:
 
 1. **Run MCP Server Locally**:
    ```bash
-   python mcp_server_elicitation.py
+   python mcp_server_classification.py
    ```
 
 2. **Use ngrok for Public Access**:
@@ -764,9 +764,9 @@ This lab provides multiple deployment strategies:
 2. **Hybrid Mode**: Best of both worlds
 3. **Full Cloud**: Maximum functionality (if technically feasible)
 
-The embedded fallback ensures your application works reliably on Hugging Face Spaces while maintaining the sophisticated elicitation capabilities you've built.
+The embedded fallback ensures your application works reliably on Hugging Face Spaces while maintaining the sophisticated classification capabilities you've built.
 
-Your Space will be publicly accessible and demonstrate the power of elicitation-based RAG systems to a global audience!
+Your Space will be publicly accessible and demonstrate the power of classification-based RAG systems to a global audience!
 
 ## Next Steps
 

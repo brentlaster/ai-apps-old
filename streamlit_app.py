@@ -23,7 +23,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
 # Import our agent
-from rag_agent2_elicitation import process_query, handle_canonical_query_with_elicitation, handle_weather_query
+from rag_agent2_canonical import process_query, handle_canonical_query_with_classification, handle_weather_query
 
 # Page configuration
 st.set_page_config(
@@ -116,7 +116,7 @@ async def process_query_with_progress(user_query):
             if is_weather:
                 st.markdown('<div class="processing-step">🌤️ Weather query detected - using RAG workflow</div>', unsafe_allow_html=True)
             else:
-                st.markdown('<div class="processing-step">📊 Data analysis query detected - using elicitation workflow</div>', unsafe_allow_html=True)
+                st.markdown('<div class="processing-step">📊 Data analysis query detected - using classification workflow</div>', unsafe_allow_html=True)
         
         time.sleep(0.5)
         
@@ -124,15 +124,20 @@ async def process_query_with_progress(user_query):
         with step3:
             st.markdown('<div class="processing-step">⚙️ Processing with AI agent...</div>', unsafe_allow_html=True)
         
-        # Actually process the query
+        # Actually process the query with timeout
         try:
-            result = await process_query(user_query)
+            # Use asyncio.wait_for to add a timeout
+            result = await asyncio.wait_for(process_query(user_query), timeout=30.0)
             
             with step4:
                 st.markdown('<div class="processing-step">✅ Analysis complete!</div>', unsafe_allow_html=True)
             
             return result, None
             
+        except asyncio.TimeoutError:
+            with step4:
+                st.markdown('<div class="processing-step">⏰ Processing timed out</div>', unsafe_allow_html=True)
+            return None, "The query processing took too long. Please try a simpler question or check if the LLM service is available."
         except Exception as e:
             with step4:
                 st.markdown('<div class="processing-step">❌ Error occurred during processing</div>', unsafe_allow_html=True)
@@ -152,14 +157,17 @@ def main():
         # Check if MCP server is running
         try:
             import requests
-            response = requests.get("http://127.0.0.1:8000/mcp/", timeout=2)
-            if response.status_code == 200:
+            # Check if the MCP server process is responding on the port
+            response = requests.get("http://127.0.0.1:8000/", timeout=2)
+            if response.status_code in [200, 404, 405]:  # Server is responding
                 st.success("✅ MCP Server Connected")
             else:
-                st.error("❌ MCP Server Error")
-        except:
+                st.warning("⚠️ MCP Server Status Unknown")
+        except requests.exceptions.ConnectionError:
             st.error("❌ MCP Server Offline")
-            st.warning("Start the MCP server:\n```\npython mcp_server_elicitation.py\n```")
+            st.warning("Start the MCP server:\n```\npython mcp_server_canonical.py\n```")
+        except:
+            st.warning("⚠️ MCP Server Status Unknown")
         
         st.header("💡 Query Examples")
         st.markdown("""
@@ -215,6 +223,12 @@ def main():
                     
                     if error:
                         st.error(f"Error: {error}")
+                        
+                        # Show fallback message
+                        if "timeout" in error.lower() or "long" in error.lower():
+                            st.info("💡 **Tip**: The AI model might be busy. Try using the simpler `app.py` version instead:\n```\nstreamlit run app.py\n```")
+                        else:
+                            st.info("💡 **Alternative**: You can also use the embedded version that doesn't require external services:\n```\nstreamlit run app.py\n```")
                     elif result:
                         # Display the result
                         st.markdown("### 🤖 Assistant Response")
@@ -235,7 +249,7 @@ def main():
                     
                 except Exception as e:
                     st.error(f"Unexpected error: {e}")
-                    st.info("Make sure the MCP server is running: `python mcp_server_elicitation.py`")
+                    st.info("Make sure the MCP server is running: `python mcp_server_canonical.py`")
         else:
             st.warning("Please enter a question to get started!")
     
@@ -243,7 +257,7 @@ def main():
     st.markdown("---")
     st.markdown(
         '<p style="text-align: center; color: #666; font-size: 0.8rem;">'
-        'Powered by Elicitation-Based RAG Agent | Built with Streamlit'
+        'Powered by Canonical Query Classification Agent | Built with Streamlit'
         '</p>', 
         unsafe_allow_html=True
     )

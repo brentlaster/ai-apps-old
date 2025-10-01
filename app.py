@@ -104,8 +104,8 @@ SAMPLE_OFFICE_DATA = [
     {"city": "Los Angeles", "state": "CA", "employees": 85, "revenue_million": 59.4, "opened_year": 2013}
 ]
 
-def embedded_elicit_query(user_query: str) -> Dict[str, Any]:
-    """Embedded elicitation logic (no MCP required)."""
+def embedded_classify_query(user_query: str) -> Dict[str, Any]:
+    """Embedded classification logic (no MCP required)."""
     user_lower = user_query.lower()
     scores = {}
     
@@ -136,13 +136,13 @@ def embedded_elicit_query(user_query: str) -> Dict[str, Any]:
     return {
         "suggested_query": best_query,
         "confidence": confidence,
-        "method": "embedded_elicitation"
+        "method": "embedded_classification"
     }
 
 def embedded_process_query(user_query: str, office_data: list) -> str:
     """Process query using embedded logic."""
-    elicitation = embedded_elicit_query(user_query)
-    query_type = elicitation["suggested_query"]
+    classification = embedded_classify_query(user_query)
+    query_type = classification["suggested_query"]
     
     df = pd.DataFrame(office_data)
     
@@ -427,7 +427,7 @@ def main():
     st.markdown("---")
     st.markdown(
         '<p style="text-align: center; color: #666; font-size: 0.8rem;">'
-        'Powered by Elicitation-Based RAG • Deployed on Hugging Face Spaces'
+        'Powered by Canonical Query Classification • Deployed on Hugging Face Spaces'
         '</p>', 
         unsafe_allow_html=True
     )

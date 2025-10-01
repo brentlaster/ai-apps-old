@@ -1,20 +1,20 @@
-# Lab 8: Streamlit Web Application for Elicitation Agent
+# Lab 8: Streamlit Web Application for Canonical Query Classification Agent
 
-In this lab, we'll create a modern web interface for our elicitation-based RAG agent using Streamlit. This will provide a user-friendly way to interact with our canonical query system.
+In this lab, we'll create a modern web interface for our canonical query classification-based RAG agent using Streamlit. This will provide a user-friendly way to interact with our query classification system.
 
 ## Overview
 
 We'll build a Streamlit app that:
 - Provides a clean chat interface for querying office data
-- Shows the elicitation process (which canonical query was selected)
+- Shows the classification process (which canonical query was selected)
 - Displays confidence scores and alternative suggestions
 - Handles both weather and office data queries
 - Shows real-time processing steps
 
 ## Prerequisites
 
-1. Completed previous labs (especially the elicitation system from Lab 7)
-2. MCP server running (`mcp_server_elicitation.py`)
+1. Completed previous labs (especially the classification system from Lab 7)
+2. MCP server running (`mcp_server_canonical.py`)
 3. Office data available in `data/offices.csv`
 
 ## Step 1: Install Streamlit
@@ -39,13 +39,13 @@ Create `streamlit_app.py`:
 ```python
 #!/usr/bin/env python3
 """
-Streamlit Web Application for Elicitation-Based RAG Agent
-=========================================================
+Streamlit Web Application for Canonical Query Classification Agent
+==================================================================
 
 This web app provides a user-friendly interface for our canonical query system.
 Features:
 - Chat-like interface for natural language queries  
-- Real-time display of elicitation process
+- Real-time display of classification process
 - Confidence scores and alternative query suggestions
 - Support for both weather and office data queries
 - Visual indicators for processing steps
@@ -62,7 +62,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
 # Import our agent
-from rag_agent2_elicitation import process_query, handle_canonical_query_with_elicitation, handle_weather_query
+from rag_agent2_canonical import process_query, handle_canonical_query_with_classification, handle_weather_query
 
 # Page configuration
 st.set_page_config(
@@ -298,10 +298,10 @@ Create `streamlit_app_advanced.py` for power users who want to see the elicitati
 ```python
 #!/usr/bin/env python3
 """
-Advanced Streamlit App with Elicitation Details
-===============================================
+Advanced Streamlit App with Classification Details
+==================================================
 
-This version shows the internal elicitation process for educational purposes.
+This version shows the internal classification process for educational purposes.
 """
 
 import asyncio
@@ -317,7 +317,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 
 from fastmcp import Client
-from rag_agent2_elicitation import process_query
+from rag_agent2_canonical import process_query
 
 # Page configuration
 st.set_page_config(
@@ -344,22 +344,22 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-async def get_elicitation_details(user_query):
-    """Get detailed elicitation information."""
+async def get_classification_details(user_query):
+    """Get detailed classification information."""
     mcp_endpoint = "http://127.0.0.1:8000/mcp/"
     
     try:
         async with Client(mcp_endpoint) as mcp:
-            # Get elicitation result
-            elicit_result = await mcp.call_tool("elicit_canonical_query", {"user_query": user_query})
+            # Get classification result
+            classify_result = await mcp.call_tool("classify_canonical_query", {"user_query": user_query})
             
             # Extract the data
-            if hasattr(elicit_result, "structured_content") and elicit_result.structured_content:
-                elicitation = elicit_result.structured_content
-            elif hasattr(elicit_result, "data") and elicit_result.data:
-                elicitation = elicit_result.data
+            if hasattr(classify_result, "structured_content") and classify_result.structured_content:
+                classification = classify_result.structured_content
+            elif hasattr(classify_result, "data") and classify_result.data:
+                classification = classify_result.data
             else:
-                elicitation = elicit_result
+                classification = classify_result
             
             # Get available queries
             queries_result = await mcp.call_tool("list_canonical_queries", {})
@@ -370,29 +370,29 @@ async def get_elicitation_details(user_query):
             else:
                 queries_data = queries_result
             
-            return elicitation, queries_data.get("queries", [])
+            return classification, queries_data.get("queries", [])
             
     except Exception as e:
         return None, None
 
-def display_elicitation_details(elicitation, all_queries):
-    """Display detailed elicitation information."""
+def display_classification_details(classification, all_queries):
+    """Display detailed classification information."""
     
-    st.markdown("### 🔬 Elicitation Analysis")
+    st.markdown("### 🔬 Classification Analysis")
     
-    if not elicitation:
-        st.error("Could not retrieve elicitation details")
+    if not classification:
+        st.error("Could not retrieve classification details")
         return
     
     # Main result
     col1, col2 = st.columns([2, 1])
     
     with col1:
-        suggested = elicitation.get("suggested_query", "None")
-        confidence = elicitation.get("confidence", 0)
+        suggested = classification.get("suggested_query", "None")
+        confidence = classification.get("confidence", 0)
         
         st.markdown(f"**Selected Query Type:** `{suggested}`")
-        st.markdown(f"**Reason:** {elicitation.get('reason', 'Not provided')}")
+        st.markdown(f"**Reason:** {classification.get('reason', 'Not provided')}")
     
     with col2:
         # Confidence gauge
@@ -407,7 +407,7 @@ def display_elicitation_details(elicitation, all_queries):
         st.plotly_chart(fig, use_container_width=True)
     
     # Alternatives
-    alternatives = elicitation.get("alternatives", [])
+    alternatives = classification.get("alternatives", [])
     if alternatives:
         st.markdown("**Alternative Suggestions:**")
         alt_data = []
@@ -438,12 +438,12 @@ def main():
     # Sidebar
     with st.sidebar:
         st.header("🔧 Settings")
-        show_elicitation = st.checkbox("Show Elicitation Details", value=True)
+        show_classification = st.checkbox("Show Classification Details", value=True)
         show_raw_data = st.checkbox("Show Raw Data", value=False)
         
-        st.header("💡 About Elicitation")
+        st.header("💡 About Classification")
         st.markdown("""
-        The elicitation process determines which canonical query best matches your intent:
+        The classification process determines which canonical query best matches your intent:
         
         1. **Keyword Analysis**: Matches words to query examples
         2. **Context Detection**: Identifies comparison vs. profile queries  
@@ -460,11 +460,11 @@ def main():
     if st.button("🚀 Analyze Query") or user_query:
         if user_query.strip():
             
-            # Show elicitation details if requested
-            if show_elicitation:
+            # Show classification details if requested
+            if show_classification:
                 with st.spinner("Analyzing query intent..."):
-                    elicitation, queries = asyncio.run(get_elicitation_details(user_query))
-                    display_elicitation_details(elicitation, queries)
+                    classification, queries = asyncio.run(get_classification_details(user_query))
+                    display_classification_details(classification, queries)
             
             # Process the query
             st.markdown("### 🤖 Assistant Response")
@@ -473,9 +473,9 @@ def main():
                     result = asyncio.run(process_query(user_query))
                     st.success(result)
                     
-                    if show_raw_data and elicitation:
-                        with st.expander("🔍 Raw Elicitation Data"):
-                            st.json(elicitation)
+                    if show_raw_data and classification:
+                        with st.expander("🔍 Raw Classification Data"):
+                            st.json(classification)
                             
                 except Exception as e:
                     st.error(f"Error: {e}")
@@ -490,7 +490,7 @@ if __name__ == "__main__":
 
 1. **Start the MCP Server:**
 ```bash
-python mcp_server_elicitation.py
+python mcp_server_canonical.py
 ```
 
 2. **Run the Streamlit App:**
@@ -521,7 +521,7 @@ Try these example queries:
 - Responsive design
 
 ### Advanced App (`streamlit_app_advanced.py`)  
-- Detailed elicitation process visualization
+- Detailed classification process visualization
 - Confidence scoring with charts
 - Alternative query suggestions
 - Raw data inspection
@@ -536,7 +536,7 @@ Try these example queries:
 
 ## Troubleshooting
 
-- **MCP Server Offline**: Ensure `python mcp_server_elicitation.py` is running
+- **MCP Server Offline**: Ensure `python mcp_server_canonical.py` is running
 - **Port Conflicts**: Change port in MCP server if 8000 is occupied
 - **Import Errors**: Ensure all dependencies are installed
 - **Async Issues**: Streamlit handles asyncio automatically in recent versions
@@ -548,4 +548,4 @@ Try these example queries:
 - Add data export and visualization features
 - Implement query history and favorites
 
-The Streamlit app provides an intuitive interface for your elicitation-based RAG agent, making it accessible to non-technical users while still showing the sophisticated AI processing underneath.
+The Streamlit app provides an intuitive interface for your canonical query classification-based RAG agent, making it accessible to non-technical users while still showing the sophisticated AI processing underneath.

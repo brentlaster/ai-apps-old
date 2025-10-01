@@ -1,8 +1,8 @@
 # Canonical Queries: Three Architectural Approaches
 
-## 🏆 **RECOMMENDED**: Elicitation & Prompt Templates
+## 🏆 **RECOMMENDED**: Classification & Prompt Templates
 
-Your insight about elicitation and prompt templates is spot-on! This represents the most sophisticated and scalable approach.
+Your insight about classification and prompt templates is spot-on! This represents the most sophisticated and scalable approach.
 
 ## Architecture Comparison
 
@@ -52,7 +52,7 @@ Your insight about elicitation and prompt templates is spot-on! This represents 
 |----------|--------|-------------|-------------|
 | Agent-Only | Ad-hoc LLM | Low | Poor |
 | Pure Data | Ad-hoc LLM | Medium | Medium |
-| **Elicitation** | **Structured server-side** | **High** | **Excellent** |
+| **Classification** | **Structured server-side** | **High** | **Excellent** |
 
 ### Prompt Management
 
@@ -68,17 +68,17 @@ Your insight about elicitation and prompt templates is spot-on! This represents 
 |----------|-------------|---------|-------------|
 | Agent-Only | Modify agent | Complex | Scattered |
 | Pure Data | Add tool + agent code | Medium | Split |
-| **Elicitation** | **Server config only** | **Easy** | **Centralized** |
+| **Classification** | **Server config only** | **Easy** | **Centralized** |
 
-## Elicitation Workflow
+## Classification Workflow
 
-### 1. **Query Elicitation** 🔍
+### 1. **Query Classification** 🔍
 ```python
 # Client sends natural language
 user_query = "What's our average revenue?"
 
 # Server determines canonical query  
-elicitation = await mcp.call_tool("elicit_canonical_query", {
+classification = await mcp.call_tool("classify_canonical_query", {
     "user_query": user_query
 })
 # Returns: {"suggested_query": "revenue_stats", "confidence": 0.8}
@@ -127,7 +127,7 @@ response = llm.invoke([{
 - **Consistency**: Same query interpretation across all clients
 
 ### **For Users** 👥
-- **Better accuracy**: Structured elicitation vs ad-hoc interpretation
+- **Better accuracy**: Structured classification vs ad-hoc interpretation
 - **Predictable results**: Template-driven LLM responses
 - **Faster responses**: Pre-optimized queries and data access
 - **Extensibility**: Easy to add new analysis capabilities
@@ -141,7 +141,7 @@ response = llm.invoke([{
 - 📊 Filtered data access with requirements specification
 - ✅ Query parameter validation and suggestions
 
-### **Elicitation Agent** (`rag_agent2_elicitation.py`)  
+### **Classification Agent** (`rag_agent2_canonical.py`)  
 - 🎯 Automatic query routing (weather vs data analysis)
 - 🔗 Elicitation workflow orchestration
 - 🤖 Local LLM execution with server-provided templates
@@ -149,7 +149,7 @@ response = llm.invoke([{
 
 ## Adding New Canonical Queries
 
-With the elicitation approach, adding new queries is trivial:
+With the classification approach, adding new queries is trivial:
 
 ```python
 # Just add to server configuration - no agent changes needed!
@@ -164,9 +164,9 @@ CANONICAL_QUERIES["market_analysis"] = {
 
 ## Conclusion
 
-The **elicitation & prompt templates** approach represents the most sophisticated and scalable architecture:
+The **classification & prompt templates** approach represents the most sophisticated and scalable architecture:
 
-1. **Separates concerns** properly: catalog/elicitation (server) vs execution (client)
+1. **Separates concerns** properly: catalog/classification (server) vs execution (client)
 2. **Enables reusability** through standardized query interpretation
 3. **Provides consistency** via managed prompt templates  
 4. **Scales elegantly** by centralizing query logic

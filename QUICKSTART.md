@@ -1,4 +1,4 @@
-# 🚀 How to Run the Elicitation-Based Canonical Queries System
+# 🚀 How to Run the Classification-Based Canonical Queries System
 
 ## Prerequisites ✅
 
@@ -23,7 +23,7 @@ ollama pull llama3.2
 
 ```bash
 # One command starts everything
-./start_elicitation_system.sh
+./start_classification_system.sh
 ```
 
 **What this does:**
@@ -36,15 +36,15 @@ ollama pull llama3.2
 
 ### Terminal 1: Start MCP Server
 ```bash
-python3 mcp_server_elicitation.py
+python3 mcp_server_classification.py
 ```
 
 **Expected output:**
 ```
-Starting Canonical Query Elicitation MCP Server...
+Starting Canonical Query Classification MCP Server...
 Available tools:
   🌤️ Weather: get_weather, convert_c_to_f  
-  🔍 Elicitation: list_canonical_queries, elicit_canonical_query
+  🔍 Classification: list_canonical_queries, classify_canonical_query
   📋 Templates: get_query_template, validate_query_parameters
   📊 Data: get_office_dataset, get_filtered_office_data
 
@@ -53,13 +53,13 @@ Server endpoint: POST http://127.0.0.1:8000/mcp/
 
 ### Terminal 2: Start Agent
 ```bash
-python3 rag_agent2_elicitation.py
+python3 rag_agent2_classification.py
 ```
 
 **Expected output:**
 ```
-RAG Agent with MCP Elicitation & Prompt Templates
-Make sure mcp_server_elicitation.py is running first!
+RAG Agent with MCP Classification & Prompt Templates
+Make sure mcp_server_classification.py is running first!
 Type 'exit' to quit, 'demo' for sample queries.
 
 Query: 
@@ -153,7 +153,7 @@ User Query
 │  MCP Server         │    │  Agent               │
 │  (Port 8000)        │    │                      │
 │                     │    │ 1. Route query       │
-│ 🔍 Elicit query     │◄───┤ 2. Call elicitation  │
+│ 🔍 Elicit query     │◄───┤ 2. Call classification  │
 │ 📝 Return template  │    │ 3. Get template      │
 │ 📊 Provide data     │    │ 4. Retrieve data     │
 │                     │    │ 5. Execute LLM       │
@@ -173,7 +173,7 @@ User Query
 
 ## Adding New Queries 📈
 
-Edit `mcp_server_elicitation.py` and add to `CANONICAL_QUERIES`:
+Edit `mcp_server_classification.py` and add to `CANONICAL_QUERIES`:
 
 ```python
 CANONICAL_QUERIES["new_analysis"] = {
@@ -189,8 +189,8 @@ Restart the server and the new query is available automatically!
 
 ## Files Overview 📁
 
-- **`mcp_server_elicitation.py`** - MCP server with elicitation & templates
-- **`rag_agent2_elicitation.py`** - Agent using elicitation workflow
-- **`start_elicitation_system.sh`** - Automated startup script
-- **`test_elicitation_system.py`** - Test suite
+- **`mcp_server_classification.py`** - MCP server with classification & templates
+- **`rag_agent2_classification.py`** - Agent using classification workflow
+- **`start_classification_system.sh`** - Automated startup script
+- **`test_classification_system.py`** - Test suite
 - **`QUICKSTART.md`** - This guide!

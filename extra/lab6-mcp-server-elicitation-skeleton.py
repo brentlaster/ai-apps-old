@@ -2,9 +2,9 @@
 """
 MCP Server with Canonical Query Elicitation & Prompt Templates
 ──────────────────────────────────────────────────────────────
-SKELETON - Lab 6: Building the Elicitation MCP Server
+COMPLETED - Lab 6: Building the Elicitation MCP Server
 
-This skeleton provides the structure for an MCP server that supports:
+This server provides a sophisticated approach to canonical queries:
 1. ELICITATION TOOLS - Help determine which canonical query to use
 2. PROMPT TEMPLATES - Return structured prompts for LLM execution  
 3. DATA TOOLS - Provide raw data for analysis
@@ -91,8 +91,104 @@ Be precise and only use the data provided above.""",
         ]
     },
     
-    # TODO: Add more canonical queries here
-    # Hint: employee_analysis, growth_analysis, efficiency_analysis, office_profile
+    "employee_analysis": {
+        "description": "Analyze employee distribution across offices", 
+        "parameters": [],
+        "data_requirements": ["employees", "city"],
+        "prompt_template": """You are a data analyst. Analyze the office employee data below and provide a factual summary.
+
+Office Employee Data:
+{data}
+
+Please calculate and report:
+1. Which office has the most employees (provide exact city name and number)
+2. Total employees across all offices
+3. Average employees per office (round to 1 decimal)
+4. Brief insight about the distribution
+
+Be factual and precise. Only use the data provided above.""",
+        "example_queries": [
+            "Which office has the most employees?",
+            "Show me employee statistics",
+            "How are employees distributed?"
+        ]
+    },
+    
+    "growth_analysis": {
+        "description": "Analyze office growth patterns by opening year",
+        "parameters": [
+            {"name": "year_threshold", "type": "int", "description": "Year to filter by", "required": True}
+        ],
+        "data_requirements": ["opened_year", "city", "state"],
+        "prompt_template": """
+Analyze office growth patterns after {year_threshold}.
+
+Data: {data}
+
+Analyze and present:
+1. Offices opened after {year_threshold}
+2. Growth trends and patterns
+3. Geographic distribution of newer offices
+4. Business insights about expansion
+
+Format as a strategic business analysis.
+""",
+        "example_queries": [
+            "What offices opened after 2014?",
+            "Show me our growth since 2010",
+            "Which offices are newer?"
+        ]
+    },
+    
+    "efficiency_analysis": {
+        "description": "Calculate revenue efficiency (revenue per employee)",
+        "parameters": [],
+        "data_requirements": ["revenue_million", "employees", "city"],
+        "prompt_template": """You are a business analyst. Calculate revenue efficiency for each office using the data below.
+
+Office Data:
+{data}
+
+Please calculate and report:
+1. Revenue per employee for each office (revenue_million / employees, to 2 decimals)
+2. Which office is most efficient (highest revenue per employee)
+3. Which office is least efficient (lowest revenue per employee)
+4. Average efficiency across all offices
+
+Be precise and show your calculations. Only use the data provided above.""",
+        "example_queries": [
+            "Which office is most efficient?",
+            "Show me revenue per employee",
+            "What's our efficiency like?"
+        ]
+    },
+    
+    "office_profile": {
+        "description": "Detailed profile of a specific office",
+        "parameters": [
+            {"name": "city", "type": "str", "description": "City name to profile", "required": True}
+        ],
+        "data_requirements": ["city", "state", "employees", "revenue_million", "opened_year"],
+        "prompt_template": """
+Create a detailed profile for the {city} office.
+
+Data: {data}
+
+Present a comprehensive profile including:
+1. Location and basic details
+2. Employee count and revenue
+3. Opening year and tenure
+4. Performance compared to other offices
+5. Key strengths and characteristics
+
+Format as a detailed office profile.
+""",
+        "example_queries": [
+            "Tell me about the Chicago office",
+            "What's the profile of our New York location?",
+            "Give me details on the Austin office"
+        ]
+    }
 }
 
 # ╔══════════════════════════════════════════════════════════════════╗
@@ -135,7 +231,14 @@ def convert_c_to_f(c: float) -> float:
 
 @mcp.tool
 def list_canonical_queries() -> dict:
-    """List all available canonical queries with descriptions."""
+    """
+    List all available canonical queries with descriptions.
+    
+    Returns
+    -------
+    dict
+        {"queries": [{"name": str, "description": str, "parameters": list}]}
+    """
     queries = []
     for name, config in CANONICAL_QUERIES.items():
         queries.append({
@@ -149,7 +252,19 @@ def list_canonical_queries() -> dict:
 
 @mcp.tool
 def elicit_canonical_query(user_query: str) -> dict:
-    """Suggest which canonical query best matches user intent."""
+    """
+    Suggest which canonical query best matches user intent.
+    
+    Parameters
+    ----------
+    user_query : str
+        Natural language query from user
+        
+    Returns
+    -------
+    dict
+        {"suggested_query": str, "confidence": float, "alternatives": list, "reason": str}
+    """
     user_lower = user_query.lower()
     scores = {}
     
@@ -189,7 +304,7 @@ def elicit_canonical_query(user_query: str) -> dict:
             # Penalize if it's a "which/what" question about revenue/employees
             if any(word in user_lower for word in ["which", "what"]) and any(word in user_lower for word in ["revenue", "employees", "most", "highest"]):
                 score -= 0.5
-                
+            
         scores[query_name] = score
     
     # Find best match
@@ -220,7 +335,23 @@ def elicit_canonical_query(user_query: str) -> dict:
 
 @mcp.tool
 def get_query_template(query_name: str, city: str = None, year_threshold: int = None) -> dict:
-    """Get the prompt template for a canonical query."""
+    """
+    Get the prompt template for a canonical query.
+    
+    Parameters
+    ----------
+    query_name : str
+        Name of the canonical query
+    city : str, optional
+        City parameter for office_profile queries
+    year_threshold : int, optional
+        Year parameter for growth_analysis queries
+        
+    Returns
+    -------
+    dict
+        {"template": str, "data_requirements": list, "parameters_used": dict}
+    """
     if query_name not in CANONICAL_QUERIES:
         return {"error": f"Unknown canonical query: {query_name}"}
     
@@ -258,7 +389,14 @@ def get_query_template(query_name: str, city: str = None, year_threshold: int = 
 
 @mcp.tool  
 def get_office_dataset() -> dict:
-    """Get the complete office dataset."""
+    """
+    Get the complete office dataset.
+    
+    Returns
+    -------
+    dict
+        {"data": list, "columns": list, "count": int}
+    """
     try:
         df = _get_office_data()
         return {
@@ -271,7 +409,21 @@ def get_office_dataset() -> dict:
 
 @mcp.tool
 def get_filtered_office_data(columns: list = None, filters: dict = None) -> dict:
-    """Get filtered office data for specific analysis."""
+    """
+    Get filtered office data for specific analysis.
+    
+    Parameters
+    ----------
+    columns : list, optional
+        Specific columns to return
+    filters : dict, optional
+        Filters to apply (e.g., {"opened_year": {"gt": 2014}})
+        
+    Returns
+    -------
+    dict
+        {"data": list, "count": int, "filters_applied": dict}
+    """
     try:
         df = _get_office_data()
         
@@ -307,7 +459,21 @@ def get_filtered_office_data(columns: list = None, filters: dict = None) -> dict
 
 @mcp.tool
 def validate_query_parameters(query_name: str, parameters: dict) -> dict:
-    """Validate parameters for a canonical query."""
+    """
+    Validate parameters for a canonical query.
+    
+    Parameters
+    ----------
+    query_name : str
+        Name of canonical query
+    parameters : dict
+        Parameters to validate
+        
+    Returns
+    -------
+    dict
+        {"valid": bool, "missing": list, "invalid": list, "suggestions": list}
+    """
     if query_name not in CANONICAL_QUERIES:
         return {"error": f"Unknown canonical query: {query_name}"}
     
