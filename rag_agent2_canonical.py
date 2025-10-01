@@ -38,7 +38,7 @@ COLLECTION_NAME  = "codebase"
 EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
 MCP_ENDPOINT     = "http://127.0.0.1:8000/mcp/"
 TOP_K            = 5
-MODEL            = "llama3.2"
+DEFAULT_MODEL    = "llama3.2"  # Fallback if resource unavailable
 
 # Regex patterns for location extraction
 COORD_RE        = re.compile(r"\b(-?\d{1,2}(?:\.\d+)?)[,\s]+(-?\d{1,3}(?:\.\d+)?)\b")
@@ -51,14 +51,81 @@ STOPWORDS = {"office", "hq", "center", "centre"}
 # 2. Vector search helpers (unchanged)                               ║
 # ╚══════════════════════════════════════════════════════════════════╝
 def open_collection() -> chromadb.Collection:
-    """Return (or create) the Chroma collection."""
+    """Return (or create) the Chroma collection, populated with PDF data if needed."""
     client = chromadb.PersistentClient(
         path=str(CHROMA_PATH),
         settings=Settings(),
         tenant=DEFAULT_TENANT,
         database=DEFAULT_DATABASE,
     )
-    return client.get_or_create_collection(COLLECTION_NAME)
+    
+    collection = client.get_or_create_collection(COLLECTION_NAME)
+    
+    # Check if we need to populate the collection
+    if collection.count() == 0:
+        print("📄 Setting up vector database from offices.pdf...")
+        populate_vector_db_from_pdf(collection)
+    
+    return collection
+
+def populate_vector_db_from_pdf(collection: chromadb.Collection):
+    """Extract text from offices.pdf and populate ChromaDB."""
+    try:
+        import pdfplumber
+        
+        pdf_path = Path("data/offices.pdf")
+        if not pdf_path.exists():
+            print("⚠️ offices.pdf not found, skipping vector DB setup")
+            return
+        
+        # Extract text from PDF
+        text_content = ""
+        with pdfplumber.open(pdf_path) as pdf:
+            for page in pdf.pages:
+                page_text = page.extract_text()
+                if page_text:
+                    text_content += page_text + "\n"
+        
+        if not text_content.strip():
+            print("⚠️ No text extracted from PDF")
+            return
+        
+        # Split into chunks (simple line-based splitting)
+        lines = [line.strip() for line in text_content.split('\n') if line.strip()]
+        
+        # Filter out header/empty lines and keep office entries
+        office_lines = []
+        for line in lines:
+            # Skip header line and short lines
+            if (len(line) > 20 and 
+                not line.startswith("Office Name") and
+                any(word in line for word in ["Office", "HQ", "Hub", "Center", "St,", "Ave,", "Blvd,"])):
+                office_lines.append(line)
+        
+        if not office_lines:
+            print("⚠️ No office data found in PDF")
+            return
+        
+        # Add to ChromaDB
+        embed_model = SentenceTransformer(EMBED_MODEL_NAME)
+        
+        for i, line in enumerate(office_lines):
+            # Create embedding
+            embedding = embed_model.encode(line).tolist()
+            
+            # Add to collection
+            collection.add(
+                ids=[f"office_{i}"],
+                documents=[line],
+                embeddings=[embedding]
+            )
+        
+        print(f"✅ Added {len(office_lines)} office entries to vector database")
+        
+    except ImportError:
+        print("⚠️ pdfplumber not available, install with: pip install pdfplumber")
+    except Exception as e:
+        print(f"⚠️ Error setting up vector database: {e}")
 
 def rag_search(query: str, model: SentenceTransformer, coll: chromadb.Collection) -> List[str]:
     """Embed query and search vector DB."""
@@ -165,6 +232,24 @@ def geocode(name: str) -> Optional[Tuple[float, float]]:
     if "," in name:
         return _lookup(name.split(",", 1)[0].strip())
     return None
+
+async def get_model_from_server() -> str:
+    """Get the recommended model from MCP server resource."""
+    try:
+        async with Client(MCP_ENDPOINT) as mcp:
+            model_result = await mcp.get_resource("mcp://config/model")
+            model = unwrap(model_result)
+            
+            # Handle different response formats
+            if isinstance(model, dict):
+                model = model.get('text', model.get('content', DEFAULT_MODEL))
+            elif not isinstance(model, str):
+                model = str(model)
+            
+            return model.strip() if model else DEFAULT_MODEL
+    except Exception as e:
+        print(f"⚠️ Could not get model from server: {e}, using default: {DEFAULT_MODEL}")
+        return DEFAULT_MODEL
 
 def unwrap(obj):
     """Unwrap FastMCP result objects, but preserve dict structure when possible."""
@@ -307,7 +392,10 @@ async def handle_canonical_query_with_classification(user_query: str) -> str:
             
             # Step 6: Execute LLM with template and data
             print("🤖 Executing LLM with template...")
-            llm = ChatOllama(model=MODEL, temperature=0.2)
+            
+            # Get recommended model from server
+            model_name = await get_model_from_server()
+            llm = ChatOllama(model=model_name, temperature=0.2)
             
             # Format template with data
             formatted_prompt = template.format(data=json.dumps(office_data, indent=2))
@@ -378,7 +466,9 @@ async def handle_weather_query(prompt: str) -> str:
             safe_line = re.sub(r"\d+\s+\S+(?:\s+\S+)*,?\s*", "", top_hit, count=1).strip()
             city_part = ", ".join(top_hit.split(",", 2)[1:]).strip() or "N/A"
             
-            llm = ChatOllama(model=MODEL, temperature=0.2)
+            # Get recommended model from server  
+            model_name = await get_model_from_server()
+            llm = ChatOllama(model=model_name, temperature=0.2)
             
             system_msg = (
                 "You are a helpful business assistant. Provide a concise weather summary."
@@ -445,7 +535,9 @@ async def demo_classification_workflow():
         "Tell me about the Chicago office",
         "What offices opened after 2014?",
         "Which office is most efficient?",
-        "What's the weather like at our Paris office?"
+        "What's the weather at HQ?",
+        "Weather at our West Coast Hub",
+        "How's the temperature at headquarters?"
     ]
     
     for query in sample_queries:

@@ -213,6 +213,15 @@ Format as a detailed office profile.
 # ╚══════════════════════════════════════════════════════════════════╝
 mcp = FastMCP("CanonicalQueryServer")
 
+# ╔══════════════════════════════════════════════════════════════════╗
+# 4. Model Configuration Resource                                    ║
+# ╚══════════════════════════════════════════════════════════════════╝
+
+@mcp.resource("mcp://config/model") 
+def get_model_config() -> str:
+    """Get the recommended LLM model configuration for this server."""
+    return "llama3.2"
+
 # ─── Weather Tools (unchanged) ──────────────────────────────────────
 
 @mcp.tool
@@ -244,7 +253,7 @@ def convert_c_to_f(c: float) -> float:
     """Convert Celsius to Fahrenheit."""
     return c * 9 / 5 + 32
 
-# ─── Query Elicitation Tools ──────────────────────────────────────
+# ─── Query Classification Tools ──────────────────────────────────────
 
 @mcp.tool
 def list_canonical_queries() -> dict:
@@ -554,6 +563,7 @@ if __name__ == "__main__":
     print("  🌤️  Weather: get_weather, convert_c_to_f")
     print("  🔍 Classification: list_canonical_queries, classify_canonical_query")
     print("  📋 Templates: get_query_template, validate_query_parameters")
+    print("  🔧 Config Resources: mcp://config/model")
     print("  📊 Data: get_office_dataset, get_filtered_office_data")
     print("\nWorkflow:")
     print("  1. Client sends natural language query")
