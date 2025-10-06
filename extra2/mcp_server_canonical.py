@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """
-MCP Server with Canonical Query Classification & Prompt Templates
-─────────────────────────────────────────────────────────────────
+MCP Server with Canonical Query Elicitation & Prompt Templates
+──────────────────────────────────────────────────────────────
 This server provides a sophisticated approach to canonical queries:
 
-1. CLASSIFICATION TOOLS - Help determine which canonical query to use
+1. ELICITATION TOOLS - Help determine which canonical query to use
 2. PROMPT TEMPLATES - Return structured prompts for LLM execution  
 3. DATA TOOLS - Provide raw data for analysis
 4. VALIDATION TOOLS - Verify query parameters and constraints
 
 The client/agent:
-- Uses classification tools to determine intent
+- Uses elicitation tools to determine intent
 - Gets prompt templates for consistent LLM execution
 - Retrieves raw data for analysis
 - Executes all LLM calls locally
 
 This architecture separates:
-- Query catalog/classification (server)
+- Query catalog/elicitation (server)
 - Data access (server) 
 - LLM execution (client)
 - Result formatting (client)
@@ -213,47 +213,51 @@ Format as a detailed office profile.
 # ╚══════════════════════════════════════════════════════════════════╝
 mcp = FastMCP("CanonicalQueryServer")
 
-# ╔══════════════════════════════════════════════════════════════════╗
-# 4. Model Configuration Resource                                    ║
-# ╚══════════════════════════════════════════════════════════════════╝
-
-@mcp.resource("mcp://config/model") 
-def get_model_config() -> str:
-    """Get the recommended LLM model configuration for this server."""
-    return "llama3.2"
-
 # ─── Weather Tools (unchanged) ──────────────────────────────────────
 
 @mcp.tool
 def get_weather(lat: float, lon: float) -> dict:
     """Fetch current weather from Open-Meteo API."""
+    print(f"[MCP get_weather] Called with lat={lat}, lon={lon}")
     url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current_weather=true"
-    
+    print(f"[MCP get_weather] Fetching from URL: {url}")
+
     for attempt in range(1, MAX_RETRIES + 1):
+        print(f"[MCP get_weather] Attempt {attempt}/{MAX_RETRIES}")
         try:
             resp = session.get(url, timeout=15)
+            print(f"[MCP get_weather] Response status: {resp.status_code}")
             if resp.status_code in TRANSIENT_CODES:
                 raise requests.HTTPError(resp.status_code)
             resp.raise_for_status()
-            
+
             cw = resp.json()["current_weather"]
             code = cw["weathercode"]
-            return {
+            result = {
                 "temperature": cw["temperature"],
                 "code": code,
                 "conditions": WEATHER_CODES.get(code, "Unknown"),
             }
-        except (requests.RequestException, KeyError, ValueError):
+            print(f"[MCP get_weather] Returning: {result}")
+            return result
+        except (requests.RequestException, KeyError, ValueError) as e:
+            print(f"[MCP get_weather] Error on attempt {attempt}: {type(e).__name__}: {e}")
             if attempt == MAX_RETRIES:
+                print(f"[MCP get_weather] FAILED after {MAX_RETRIES} attempts")
                 raise
-            time.sleep(BACKOFF_FACTOR ** (attempt - 1))
+            sleep_time = BACKOFF_FACTOR ** (attempt - 1)
+            print(f"[MCP get_weather] Retrying after {sleep_time}s...")
+            time.sleep(sleep_time)
 
 @mcp.tool
 def convert_c_to_f(c: float) -> float:
     """Convert Celsius to Fahrenheit."""
-    return c * 9 / 5 + 32
+    print(f"[MCP convert_c_to_f] Called with c={c}")
+    result = c * 9 / 5 + 32
+    print(f"[MCP convert_c_to_f] Returning: {result}")
+    return result
 
-# ─── Query Classification Tools ──────────────────────────────────────
+# ─── Query Elicitation Tools ──────────────────────────────────────
 
 @mcp.tool
 def list_canonical_queries() -> dict:
@@ -277,9 +281,9 @@ def list_canonical_queries() -> dict:
     return {"queries": queries}
 
 @mcp.tool
-def classify_canonical_query(user_query: str) -> dict:
+def elicit_canonical_query(user_query: str) -> dict:
     """
-    Classify which canonical query best matches user intent using pattern matching.
+    Suggest which canonical query best matches user intent.
     
     Parameters
     ----------
@@ -294,7 +298,7 @@ def classify_canonical_query(user_query: str) -> dict:
     user_lower = user_query.lower()
     scores = {}
     
-    # Simple keyword matching for classification
+    # Simple keyword matching for elicitation
     for query_name, config in CANONICAL_QUERIES.items():
         score = 0
         examples = config["example_queries"]
@@ -558,19 +562,18 @@ def validate_query_parameters(query_name: str, parameters: dict) -> dict:
 # 4. Server Startup                                                 ║
 # ╚══════════════════════════════════════════════════════════════════╝
 if __name__ == "__main__":
-    print("Starting Canonical Query Classification MCP Server...")
+    print("Starting Canonical Query Elicitation MCP Server...")
     print("\nAvailable tool categories:")
     print("  🌤️  Weather: get_weather, convert_c_to_f")
-    print("  🔍 Classification: list_canonical_queries, classify_canonical_query")
+    print("  🔍 Elicitation: list_canonical_queries, elicit_canonical_query")
     print("  📋 Templates: get_query_template, validate_query_parameters")
-    print("  🔧 Config Resources: mcp://config/model")
     print("  📊 Data: get_office_dataset, get_filtered_office_data")
     print("\nWorkflow:")
     print("  1. Client sends natural language query")
-    print("  2. Use classify_canonical_query to determine intent")
+    print("  2. Use elicit_canonical_query to determine intent")
     print("  3. Use get_query_template to get LLM prompt")
     print("  4. Use data tools to get required data")
     print("  5. Client executes LLM with template + data")
     print("\nServer endpoint: POST http://127.0.0.1:8000/mcp/")
-    
+
     mcp.run(transport="http", host="127.0.0.1", port=8000, path="/mcp/")

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-MCP Server with Canonical Query Elicitation & Prompt Templates
+MCP Server with Canonical Query Classification & Prompt Templates
 ──────────────────────────────────────────────────────────────
-COMPLETED - Lab 6: Building the Elicitation MCP Server
+COMPLETED - Lab 6: Building the Classification MCP Server
 
 This server provides a sophisticated approach to canonical queries:
-1. ELICITATION TOOLS - Help determine which canonical query to use
-2. PROMPT TEMPLATES - Return structured prompts for LLM execution  
+1. CLASSIFICATION TOOLS - Help determine which canonical query to use
+2. PROMPT TEMPLATES - Return structured prompts for LLM execution
 3. DATA TOOLS - Provide raw data for analysis
 4. VALIDATION TOOLS - Verify query parameters and constraints
 """
@@ -227,7 +227,7 @@ def convert_c_to_f(c: float) -> float:
     """Convert Celsius to Fahrenheit."""
     return c * 9 / 5 + 32
 
-# ─── Query Elicitation Tools ──────────────────────────────────────
+# ─── Query Classification Tools ──────────────────────────────────────
 
 @mcp.tool
 def list_canonical_queries() -> dict:
@@ -251,15 +251,15 @@ def list_canonical_queries() -> dict:
     return {"queries": queries}
 
 @mcp.tool
-def elicit_canonical_query(user_query: str) -> dict:
+def classify_canonical_query(user_query: str) -> dict:
     """
-    Suggest which canonical query best matches user intent.
-    
+    Classify which canonical query best matches user intent.
+
     Parameters
     ----------
     user_query : str
         Natural language query from user
-        
+
     Returns
     -------
     dict
@@ -267,8 +267,8 @@ def elicit_canonical_query(user_query: str) -> dict:
     """
     user_lower = user_query.lower()
     scores = {}
-    
-    # Simple keyword matching for elicitation
+
+    # Simple keyword matching for classification
     for query_name, config in CANONICAL_QUERIES.items():
         score = 0
         examples = config["example_queries"]
@@ -513,15 +513,15 @@ def validate_query_parameters(query_name: str, parameters: dict) -> dict:
 # 4. Server Startup                                                 ║
 # ╚══════════════════════════════════════════════════════════════════╝
 if __name__ == "__main__":
-    print("Starting Canonical Query Elicitation MCP Server...")
+    print("Starting Canonical Query Classification MCP Server...")
     print("\nAvailable tool categories:")
-    print("  🌤️  Weather: get_weather, convert_c_to_f")
-    print("  🔍 Elicitation: list_canonical_queries, elicit_canonical_query")
-    print("  📋 Templates: get_query_template, validate_query_parameters")
-    print("  📊 Data: get_office_dataset, get_filtered_office_data")
+    print("  [Weather]: get_weather, convert_c_to_f")
+    print("  [Classification]: list_canonical_queries, classify_canonical_query")
+    print("  [Templates]: get_query_template, validate_query_parameters")
+    print("  [Data]: get_office_dataset, get_filtered_office_data")
     print("\nWorkflow:")
     print("  1. Client sends natural language query")
-    print("  2. Use elicit_canonical_query to determine intent")
+    print("  2. Use classify_canonical_query to determine intent")
     print("  3. Use get_query_template to get LLM prompt")
     print("  4. Use data tools to get required data")
     print("  5. Client executes LLM with template + data")

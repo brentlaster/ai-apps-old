@@ -72,7 +72,7 @@ def search(query: str, top_k: int = 3) -> None:
 if __name__ == "__main__":
     print("Enter your search query (type 'exit' to quit):")
     while True:
-        user_input = input("🔍 Search: ").strip()
+        user_input = input("Search: ").strip()
         if user_input.lower() == "exit":
             print("Exiting search.")
             break

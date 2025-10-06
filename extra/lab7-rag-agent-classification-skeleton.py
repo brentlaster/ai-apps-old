@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-RAG Agent with MCP Elicitation & Prompt Templates
+RAG Agent with MCP Classification & Prompt Templates
 ─────────────────────────────────────────────────
-COMPLETED - Lab 7: Building the Elicitation RAG Agent
+COMPLETED - Lab 7: Building the Classification RAG Agent
 
 This agent uses a sophisticated 4-step process:
-1. ELICITATION: Ask MCP server to determine user intent → canonical query
-2. TEMPLATE: Get structured prompt template from MCP server  
+1. CLASSIFICATION: Ask MCP server to determine user intent → canonical query
+2. TEMPLATE: Get structured prompt template from MCP server
 3. DATA: Retrieve required data from MCP server
 4. EXECUTION: Run LLM locally with template + data
 """
@@ -183,36 +183,36 @@ def unwrap(obj):
     return obj
 
 # ╔══════════════════════════════════════════════════════════════════╗
-# 4. Elicitation-Based Canonical Query Handler                       ║
+# 4. Classification-Based Canonical Query Handler                    ║
 # ╚══════════════════════════════════════════════════════════════════╝
-async def handle_canonical_query_with_elicitation(user_query: str) -> str:
+async def handle_canonical_query_with_classification(user_query: str) -> str:
     """
-    Use MCP server elicitation and templates for canonical query processing.
-    
+    Use MCP server classification and templates for canonical query processing.
+
     Process:
-    1. Elicit canonical query from user input
+    1. Classify canonical query from user input
     2. Get prompt template for the query
     3. Retrieve required data
     4. Execute LLM with template + data
     """
     async with Client(MCP_ENDPOINT) as mcp:
         try:
-            # Step 1: Elicit canonical query from user input
-            print("🔍 Eliciting canonical query...")
-            elicit_result = await mcp.call_tool("elicit_canonical_query", {"user_query": user_query})
-            elicitation = unwrap(elicit_result)
-            
+            # Step 1: Classify canonical query from user input
+            print("[1/4] Classifying canonical query...")
+            classify_result = await mcp.call_tool("classify_canonical_query", {"user_query": user_query})
+            classification = unwrap(classify_result)
+
             # Debug: Check what we got back
-            if not isinstance(elicitation, dict):
-                return f"Elicitation error: Expected dict, got {type(elicitation)}: {elicitation}"
-            
-            if not elicitation.get("suggested_query"):
+            if not isinstance(classification, dict):
+                return f"Classification error: Expected dict, got {type(classification)}: {classification}"
+
+            if not classification.get("suggested_query"):
                 return f"Sorry, I couldn't determine how to analyze: '{user_query}'"
+
+            suggested_query = classification["suggested_query"]
+            confidence = classification["confidence"]
             
-            suggested_query = elicitation["suggested_query"]
-            confidence = elicitation["confidence"]
-            
-            print(f"📋 Suggested query: {suggested_query} (confidence: {confidence:.2f})")
+            print(f"[Result] Suggested query: {suggested_query} (confidence: {confidence:.2f})")
             
             # Step 2: Extract parameters if needed
             parameters = {}
@@ -258,7 +258,7 @@ async def handle_canonical_query_with_elicitation(user_query: str) -> str:
                         return f"Missing required parameters: {', '.join(missing)}"
             
             # Step 4: Get prompt template
-            print("📝 Getting prompt template...")
+            print("[2/4] Getting prompt template...")
             template_args = {"query_name": suggested_query}
             if "city" in parameters:
                 template_args["city"] = parameters["city"]
@@ -275,7 +275,7 @@ async def handle_canonical_query_with_elicitation(user_query: str) -> str:
             data_requirements = template_info["data_requirements"]
             
             # Step 5: Get required data
-            print(f"📊 Fetching data: {data_requirements}")
+            print(f"[3/4] Fetching data: {data_requirements}")
             data_result = await mcp.call_tool("get_filtered_office_data", {
                 "columns": data_requirements
             })
@@ -287,7 +287,7 @@ async def handle_canonical_query_with_elicitation(user_query: str) -> str:
             office_data = data_info["data"]
             
             # Step 6: Execute LLM with template and data
-            print("🤖 Executing LLM with template...")
+            print("[4/4] Executing LLM with template...")
             
             # Format template with data
             formatted_prompt = template.format(data=json.dumps(office_data, indent=2))
@@ -434,7 +434,7 @@ async def process_query(user_query: str) -> str:
     
     Uses simple heuristics to determine if query is:
     - Weather-related (use RAG workflow)
-    - Data analysis (use elicitation workflow)
+    - Data analysis (use classification workflow)
     """
     user_lower = user_query.lower()
     
@@ -447,19 +447,19 @@ async def process_query(user_query: str) -> str:
     # Data analysis keywords
     data_keywords = ["office", "revenue", "employee", "analyze", "statistics", "compare", "average", "most"]
     if any(keyword in user_lower for keyword in data_keywords):
-        print("📊 Detected data analysis query, using elicitation workflow...")
-        return await handle_canonical_query_with_elicitation(user_query)
-    
-    # Default to elicitation for ambiguous queries
-    print("❓ Ambiguous query, trying elicitation workflow...")
-    return await handle_canonical_query_with_elicitation(user_query)
+        print("[INFO] Detected data analysis query, using classification workflow...")
+        return await handle_canonical_query_with_classification(user_query)
+
+    # Default to classification for ambiguous queries
+    print("[INFO] Ambiguous query, trying classification workflow...")
+    return await handle_canonical_query_with_classification(user_query)
 
 # ╔══════════════════════════════════════════════════════════════════╗
 # 7. Command-line interface                                          ║
 # ╚══════════════════════════════════════════════════════════════════╝
-async def demo_elicitation_workflow():
-    """Demonstrate the elicitation workflow with sample queries."""
-    print("🚀 Elicitation-Based Canonical Query Demo")
+async def demo_classification_workflow():
+    """Demonstrate the classification workflow with sample queries."""
+    print("Classification-Based Canonical Query Demo")
     print("=" * 50)
     
     sample_queries = [
@@ -473,15 +473,15 @@ async def demo_elicitation_workflow():
     ]
     
     for query in sample_queries:
-        print(f"\n👤 User: {query}")
+        print(f"\nUser: {query}")
         print("-" * 40)
         result = await process_query(query)
-        print(f"🤖 Agent: {result}")
+        print(f"Agent: {result}")
         print()
 
 if __name__ == "__main__":
-    print("RAG Agent with MCP Elicitation & Prompt Templates")
-    print("Make sure mcp_server_elicitation.py is running first!")
+    print("RAG Agent with MCP Classification & Prompt Templates")
+    print("Make sure mcp_server_classification.py is running first!")
     print("Type 'exit' to quit, 'demo' for sample queries.\n")
     
     while True:
@@ -489,7 +489,7 @@ if __name__ == "__main__":
         if user_input.lower() == "exit":
             break
         elif user_input.lower() == "demo":
-            asyncio.run(demo_elicitation_workflow())
+            asyncio.run(demo_classification_workflow())
         elif user_input:
             result = asyncio.run(process_query(user_input))
             print(f"\n{result}\n")

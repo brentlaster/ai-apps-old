@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 # Page configuration
 st.set_page_config(
     page_title="AI Office Assistant",
-    page_icon="🏢",
+    page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -156,15 +156,15 @@ def embedded_process_query(user_query: str, office_data: list) -> str:
         
         return f"""**Revenue Analysis Summary**
 
-📊 **Key Statistics:**
+**Key Statistics:**
 - **Average Revenue:** ${avg_revenue:.1f} million
-- **Total Revenue:** ${total_revenue:.1f} million  
+- **Total Revenue:** ${total_revenue:.1f} million
 - **Number of Offices:** {len(df)}
 
-🏆 **Top Performer:** {max_office} (${max_revenue:.1f} million)
-📉 **Lowest Revenue:** {min_office} (${min_revenue:.1f} million)
+**Top Performer:** {max_office} (${max_revenue:.1f} million)
+**Lowest Revenue:** {min_office} (${min_revenue:.1f} million)
 
-💡 **Insight:** {max_office} generates {max_revenue/avg_revenue:.1f}x the average revenue, indicating strong market performance in that location.
+**Insight:** {max_office} generates {max_revenue/avg_revenue:.1f}x the average revenue, indicating strong market performance in that location.
 """
 
     elif query_type == "employee_analysis":
@@ -175,13 +175,13 @@ def embedded_process_query(user_query: str, office_data: list) -> str:
         
         return f"""**Employee Distribution Analysis**
 
-👥 **Key Statistics:**
+**Key Statistics:**
 - **Total Employees:** {total_employees:,}
 - **Average per Office:** {avg_employees:.0f}
 
-🏆 **Largest Office:** {max_emp_office} ({max_employees} employees)
+**Largest Office:** {max_emp_office} ({max_employees} employees)
 
-📊 **Distribution:** Our workforce is distributed across {len(df)} offices, with {max_emp_office} being our largest operational center.
+**Distribution:** Our workforce is distributed across {len(df)} offices, with {max_emp_office} being our largest operational center.
 """
 
     elif query_type == "office_profile":
@@ -199,12 +199,12 @@ def embedded_process_query(user_query: str, office_data: list) -> str:
             office = df[df['city'].str.lower() == matched_city].iloc[0]
             return f"""**{office['city']} Office Profile**
 
-📍 **Location:** {office['city']}, {office['state']}
-👥 **Team Size:** {office['employees']} employees
-💰 **Revenue:** ${office['revenue_million']:.1f} million
-📅 **Established:** {office['opened_year']}
+**Location:** {office['city']}, {office['state']}
+**Team Size:** {office['employees']} employees
+**Revenue:** ${office['revenue_million']:.1f} million
+**Established:** {office['opened_year']}
 
-📊 **Performance Metrics:**
+**Performance Metrics:**
 - Revenue per Employee: ${office['revenue_million']*1000/office['employees']:.0f}K
 - Years in Operation: {2024 - office['opened_year']} years
 
@@ -220,14 +220,14 @@ This office represents {office['revenue_million']/df['revenue_million'].sum()*10
         
         return f"""**Office Efficiency Analysis**
 
-⚡ **Most Efficient Office:** {most_efficient['city']}
+**Most Efficient Office:** {most_efficient['city']}
 - Revenue per Employee: ${most_efficient['efficiency']:.0f}K
 - Total Revenue: ${most_efficient['revenue_million']:.1f}M
 - Team Size: {most_efficient['employees']} people
 
-📊 **Average Efficiency:** ${avg_efficiency:.0f}K per employee
+**Average Efficiency:** ${avg_efficiency:.0f}K per employee
 
-💡 **Insight:** {most_efficient['city']} demonstrates {most_efficient['efficiency']/avg_efficiency:.1f}x the average efficiency, suggesting optimized operations or high-value market positioning.
+**Insight:** {most_efficient['city']} demonstrates {most_efficient['efficiency']/avg_efficiency:.1f}x the average efficiency, suggesting optimized operations or high-value market positioning.
 """
     
     return "I understand you're asking about our office data. Could you rephrase your question to be more specific?"
@@ -318,36 +318,36 @@ def display_status_info(status: Dict):
     
     with col1:
         if status["mcp_available"]:
-            st.success("🔗 MCP Server Connected")
+            st.success("MCP Server Connected")
         else:
-            st.warning("🔄 Using Embedded Mode")
-    
+            st.warning("Using Embedded Mode")
+
     with col2:
-        st.info(f"⚡ Method: {status['method']}")
-    
+        st.info(f"Method: {status['method']}")
+
     with col3:
-        st.info(f"⏱️ Speed: {status['processing_time']}")
+        st.info(f"Speed: {status['processing_time']}")
 
 def main():
     """Main Streamlit application."""
     
     # Header
-    st.markdown('<h1 class="main-header">🏢 AI Office Assistant</h1>', unsafe_allow_html=True)
+    st.markdown('<h1 class="main-header">AI Office Assistant</h1>', unsafe_allow_html=True)
     st.markdown('<p style="text-align: center; color: #666;">Intelligent office data analysis with natural language queries</p>', unsafe_allow_html=True)
     
     # Sidebar
     with st.sidebar:
-        st.header("🚀 Deployment Info")
-        
+        st.header("Deployment Info")
+
         # Deployment mode indicator
         if os.environ.get("SPACE_ID"):
-            st.success("☁️ Running on Hugging Face Spaces")
+            st.success("Running on Hugging Face Spaces")
             space_id = os.environ.get("SPACE_ID", "unknown")
             st.info(f"Space: {space_id}")
         else:
-            st.info("🖥️ Running Locally")
-        
-        st.header("💡 Example Queries")
+            st.info("Running Locally")
+
+        st.header("Example Queries")
         example_queries = [
             "Which office has the highest revenue?",
             "Tell me about the Chicago office",
@@ -357,24 +357,24 @@ def main():
         ]
         
         for i, example in enumerate(example_queries):
-            if st.button(f"💬 {example}", key=f"example_{i}"):
+            if st.button(f"{example}", key=f"example_{i}"):
                 st.session_state.selected_query = example
-        
-        st.header("📊 Office Data")
+
+        st.header("Office Data")
         with st.expander("View Sample Data"):
             df = pd.DataFrame(get_office_data())
             st.dataframe(df, use_container_width=True)
         
-        st.header("🔧 System Status")
+        st.header("System Status")
         mcp_manager = get_mcp_manager()
         if mcp_manager.check_connection():
-            st.success("✅ MCP Server Available")
+            st.success("MCP Server Available")
         else:
-            st.warning("⚠️ MCP Offline - Using Embedded Mode")
+            st.warning("MCP Offline - Using Embedded Mode")
             st.info("This is normal for Hugging Face Spaces deployment")
     
     # Main query interface
-    st.header("💬 Ask Your Question")
+    st.header("Ask Your Question")
     
     # Handle example query selection
     default_query = st.session_state.get("selected_query", "")
@@ -391,7 +391,7 @@ def main():
         del st.session_state.selected_query
     
     # Process query
-    if st.button("🚀 Analyze", type="primary") or user_query:
+    if st.button("Analyze", type="primary") or user_query:
         if user_query.strip():
             
             # Display query
@@ -399,7 +399,7 @@ def main():
                 st.markdown(f'<div class="query-box"><strong>Your Question:</strong> {user_query}</div>', unsafe_allow_html=True)
             
             # Processing indicator
-            with st.spinner("🤖 Analyzing your question..."):
+            with st.spinner("Analyzing your question..."):
                 try:
                     result, status_type, status_info = asyncio.run(process_query_with_status(user_query))
                     
@@ -407,15 +407,15 @@ def main():
                     display_status_info(status_info)
                     
                     # Display result
-                    st.markdown("### 🎯 Analysis Result")
+                    st.markdown("### Analysis Result")
                     with st.container():
                         st.markdown(f'<div class="result-box">{result}</div>', unsafe_allow_html=True)
                     
                     # Additional insights
                     if status_type == "success":
-                        st.success("✅ Query processed successfully!")
+                        st.success("Query processed successfully!")
                     else:
-                        st.info("ℹ️ Processed using embedded intelligence (no external dependencies)")
+                        st.info("Processed using embedded intelligence (no external dependencies)")
                 
                 except Exception as e:
                     st.error(f"Error processing query: {e}")

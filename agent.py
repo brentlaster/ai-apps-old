@@ -125,4 +125,4 @@ if __name__ == "__main__":
         try:
             run(query)              # full TAO trace is printed inside run()
         except Exception as e:
-            print(f"⚠️  Error: {e}\n")
+            print(f"Warning: Error: {e}\n")

@@ -23,12 +23,12 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
 # Import our agent
-from rag_agent2_canonical import process_query, handle_canonical_query_with_classification, handle_weather_query
+from rag_agent_canonical import process_query
 
 # Page configuration
 st.set_page_config(
     page_title="AI Office Assistant",
-    page_icon="🏢",
+    page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -76,14 +76,14 @@ def get_confidence_class(confidence):
     else:
         return "confidence-low"
 
-def get_confidence_emoji(confidence):
-    """Get emoji based on confidence score."""
+def get_confidence_indicator(confidence):
+    """Get indicator based on confidence score."""
     if confidence >= 0.8:
-        return "🎯"
+        return "[HIGH]"
     elif confidence >= 0.5:
-        return "🎲"
+        return "[MEDIUM]"
     else:
-        return "❓"
+        return "[LOW]"
 
 async def process_query_with_progress(user_query):
     """Process query and show progress steps."""
@@ -93,7 +93,7 @@ async def process_query_with_progress(user_query):
     result_container = st.container()
     
     with progress_container:
-        st.markdown("### 🔄 Processing Steps")
+        st.markdown("### Processing Steps")
         
         # Step indicators
         step1 = st.empty()
@@ -103,7 +103,7 @@ async def process_query_with_progress(user_query):
         
         # Step 1: Query Analysis
         with step1:
-            st.markdown('<div class="processing-step">🔍 Analyzing query intent...</div>', unsafe_allow_html=True)
+            st.markdown('<div class="processing-step">[1/4] Analyzing query intent...</div>', unsafe_allow_html=True)
         
         time.sleep(0.5)  # Simulate processing time
         
@@ -114,45 +114,51 @@ async def process_query_with_progress(user_query):
         
         with step2:
             if is_weather:
-                st.markdown('<div class="processing-step">🌤️ Weather query detected - using RAG workflow</div>', unsafe_allow_html=True)
+                st.markdown('<div class="processing-step">[2/4] Weather query detected - using RAG workflow</div>', unsafe_allow_html=True)
             else:
-                st.markdown('<div class="processing-step">📊 Data analysis query detected - using classification workflow</div>', unsafe_allow_html=True)
+                st.markdown('<div class="processing-step">[2/4] Data analysis query detected - using classification workflow</div>', unsafe_allow_html=True)
         
         time.sleep(0.5)
         
         # Step 3: Processing
         with step3:
-            st.markdown('<div class="processing-step">⚙️ Processing with AI agent...</div>', unsafe_allow_html=True)
+            st.markdown('<div class="processing-step">[3/4] Processing with AI agent...</div>', unsafe_allow_html=True)
         
         # Actually process the query with timeout
         try:
+            print(f"\n[Streamlit] Starting query processing: {user_query}")
             # Use asyncio.wait_for to add a timeout
             result = await asyncio.wait_for(process_query(user_query), timeout=30.0)
-            
+            print(f"[Streamlit] Query processing completed, result length: {len(result) if result else 0}")
+
             with step4:
-                st.markdown('<div class="processing-step">✅ Analysis complete!</div>', unsafe_allow_html=True)
-            
+                st.markdown('<div class="processing-step">[4/4] Analysis complete!</div>', unsafe_allow_html=True)
+
             return result, None
-            
+
         except asyncio.TimeoutError:
+            print(f"[Streamlit] ERROR: Query timed out after 30s")
             with step4:
-                st.markdown('<div class="processing-step">⏰ Processing timed out</div>', unsafe_allow_html=True)
+                st.markdown('<div class="processing-step">[ERROR] Processing timed out</div>', unsafe_allow_html=True)
             return None, "The query processing took too long. Please try a simpler question or check if the LLM service is available."
         except Exception as e:
+            print(f"[Streamlit] ERROR: Exception during query processing: {type(e).__name__}: {e}")
+            import traceback
+            traceback.print_exc()
             with step4:
-                st.markdown('<div class="processing-step">❌ Error occurred during processing</div>', unsafe_allow_html=True)
+                st.markdown('<div class="processing-step">[ERROR] Error occurred during processing</div>', unsafe_allow_html=True)
             return None, str(e)
 
 def main():
     """Main Streamlit application."""
     
     # Header
-    st.markdown('<h1 class="main-header">🏢 AI Office Assistant</h1>', unsafe_allow_html=True)
+    st.markdown('<h1 class="main-header">AI Office Assistant</h1>', unsafe_allow_html=True)
     st.markdown('<p style="text-align: center; color: #666;">Ask questions about office data, weather, and more using natural language</p>', unsafe_allow_html=True)
     
     # Sidebar with information
     with st.sidebar:
-        st.header("🔧 System Status")
+        st.header("System Status")
         
         # Check if MCP server is running
         try:
@@ -160,16 +166,16 @@ def main():
             # Check if the MCP server process is responding on the port
             response = requests.get("http://127.0.0.1:8000/", timeout=2)
             if response.status_code in [200, 404, 405]:  # Server is responding
-                st.success("✅ MCP Server Connected")
+                st.success("MCP Server Connected")
             else:
-                st.warning("⚠️ MCP Server Status Unknown")
+                st.warning("MCP Server Status Unknown")
         except requests.exceptions.ConnectionError:
-            st.error("❌ MCP Server Offline")
+            st.error("MCP Server Offline")
             st.warning("Start the MCP server:\n```\npython mcp_server_canonical.py\n```")
         except:
-            st.warning("⚠️ MCP Server Status Unknown")
+            st.warning("MCP Server Status Unknown")
         
-        st.header("💡 Query Examples")
+        st.header("Query Examples")
         st.markdown("""
         **Revenue Analysis:**
         - Which office has the highest revenue?
@@ -189,7 +195,7 @@ def main():
         - Temperature in New York office
         """)
         
-        st.header("📊 Available Data")
+        st.header("Available Data")
         st.markdown("""
         - **Offices**: 10 locations
         - **Cities**: New York, Chicago, San Francisco, etc.
@@ -198,7 +204,7 @@ def main():
         """)
     
     # Main query interface
-    st.header("💬 Ask Your Question")
+    st.header("Ask Your Question")
     
     # Query input
     user_query = st.text_input(
@@ -208,7 +214,7 @@ def main():
     )
     
     # Submit button
-    if st.button("🚀 Ask Assistant", type="primary") or user_query:
+    if st.button("Ask Assistant", type="primary") or user_query:
         if user_query.strip():
             
             # Display the user query
@@ -223,21 +229,21 @@ def main():
                     
                     if error:
                         st.error(f"Error: {error}")
-                        
+
                         # Show fallback message
                         if "timeout" in error.lower() or "long" in error.lower():
-                            st.info("💡 **Tip**: The AI model might be busy. Try using the simpler `app.py` version instead:\n```\nstreamlit run app.py\n```")
+                            st.info("**Tip**: The AI model might be busy. Try using the simpler `app.py` version instead:\n```\nstreamlit run app.py\n```")
                         else:
-                            st.info("💡 **Alternative**: You can also use the embedded version that doesn't require external services:\n```\nstreamlit run app.py\n```")
+                            st.info("**Alternative**: You can also use the embedded version that doesn't require external services:\n```\nstreamlit run app.py\n```")
                     elif result:
                         # Display the result
-                        st.markdown("### 🤖 Assistant Response")
+                        st.markdown("### Assistant Response")
                         with st.container():
                             st.markdown(f'<div class="result-box">{result}</div>', unsafe_allow_html=True)
                         
                         # Additional insights for data queries
                         if not any(word in user_query.lower() for word in ["weather", "temperature", "forecast"]):
-                            st.markdown("### 📈 Query Insights")
+                            st.markdown("### Query Insights")
                             col1, col2, col3 = st.columns(3)
                             
                             with col1:
